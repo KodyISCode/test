@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fishing Frenzy</title>
+  <style>
+    :root{
+      --bg:#0a1224; /* night sky */
+      --sea-top:#1b4dda;
+      --sea-mid:#1167e0;
+      --sea-bottom:#0b6fc4;
+      --foam:#b9e6ff;
+      --card: rgba(255,255,255,.08);
+      --glass: rgba(255,255,255,.14);
+      --text:#eaf6ff;
+      --accent:#7cf2ff;
+      --accent-2:#74f7b3;
+      --accent-3:#fffd82;
+      --danger:#ff6b6b;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0; font: 16px/1.4 ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text);
+      background: radial-gradient(1200px 800px at 50% -200px, #243a7c 0%, var(--bg) 70%);
+      overflow:hidden;
+    }
+    .game{display:grid; grid-template-rows:auto 1fr auto; height:100%;}
+    header{
+      padding: 10px 14px; display:flex; align-items:center; gap:12px;
+      background: linear-gradient(to right, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      backdrop-filter: blur(6px);
+    }
+    .logo{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.5px; text-transform:uppercase}
+    .logo svg{width:34px; height:34px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.3));}
+    .logo .title{font-size: 18px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow: 0 0 20px rgba(124,242,255,.22)}
+
+    .stats{margin-left:auto; display:flex; gap:10px; flex-wrap:wrap}
+    .chip{display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:var(--card); border:1px solid rgba(255,255,255,.09); box-shadow: var(--shadow)}
+    .chip .dot{width:8px; height:8px; border-radius:50%}
+    .chip .coin{width:16px; height:16px; border-radius:50%; background: radial-gradient(circle at 30% 30%, #fffad1, #ffd761 52%, #b07a00 80%); box-shadow: inset 0 0 0 2px rgba(0,0,0,.2)}
+
+    /* Scene */
+    .scene{position:relative; overflow:hidden}
+    #lake{
+      position:absolute; inset:0;
+      background: linear-gradient(#1a2a6c, #1a2a6c 10%, #162759 14%, transparent 15%),
+        radial-gradient(90% 40% at 50% 10%, rgba(255,255,255,.06), transparent 60%),
+        linear-gradient(to bottom, var(--sea-top), var(--sea-mid) 60%, var(--sea-bottom));
+      border-top: 1px solid rgba(255,255,255,.1);
+    }
+    .water-foam{
+      position:absolute; top:-8px; left:0; right:0; height:14px;
+      background: repeating-linear-gradient(90deg, var(--foam) 0 16px, transparent 16px 32px);
+      opacity:.18; filter: blur(1px);
+      animation: drift 18s linear infinite;
+    }
+    @keyframes drift{from{transform: translateX(-20%) } to{ transform: translateX(20%) }}
+
+    /* Boat & Bobber */
+    .boat{ position:absolute; left:50%; top:12%; transform: translateX(-50%); width: 220px; height: 70px;}
+    .boat .hull{ position:absolute; bottom:0; left:0; right:0; height: 50px; background: linear-gradient(180deg,#8b5a2b,#6d431e); border-bottom-left-radius: 50px; border-bottom-right-radius:50px; box-shadow: inset 0 6px 0 rgba(255,255,255,.1), 0 14px 30px rgba(0,0,0,.35)}
+    .boat .deck{ position:absolute; left:14px; right:14px; bottom:30px; height:10px; background: linear-gradient(#cda06f,#9c7247); border-radius:6px}
+
+    .rod{ position:absolute; right:20px; bottom:36px; width: 130px; height: 130px; border-top-left-radius: 130px; border-left:3px solid #c0d8ff33; border-top:3px solid #c0d8ff55; transform-origin: bottom right;}
+    .line{ position:absolute; right:150px; top:8px; width:2px; height:160px; background: linear-gradient(#d7f1ff,#bfe3ff); box-shadow: 0 0 8px rgba(255,255,255,.4)}
+    .bobber{ position:absolute; left:50%; top:35%; transform: translate(-50%, 0); width:16px; height:16px; background: radial-gradient(circle at 60% 40%, #fff, #ff3b3b 55%, #b21a1a 70%); border-radius:50%; box-shadow: 0 6px 14px rgba(0,0,0,.35)}
+    .bob{ animation: bob 1.4s ease-in-out infinite;}
+    @keyframes bob{ 0%,100%{ transform: translate(-50%, 0) } 50%{ transform: translate(-50%, 8px) }}
+
+    /* Fish (DOM) */
+    .fish{ position:absolute; width: 54px; height: 26px; border-radius: 22px 22px 22px 22px; background: linear-gradient(90deg, #d2f1ff, #6ac1ff); box-shadow: inset 0 0 0 2px rgba(255,255,255,.2), 0 6px 18px rgba(0,0,0,.3)}
+    .fish:after{ content:""; position:absolute; right:-16px; top:5px; width: 0; height: 0; border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-left: 16px solid #6ac1ff; filter: brightness(.9)}
+    .fish.eye{ }
+    .fish .eye{ position:absolute; left:10px; top:8px; width:6px; height:6px; background:#0d1b2a; border-radius:50%; box-shadow: 0 0 0 2px #fff8;}
+    .fish.small{ transform: scale(.7)}
+    .fish.big{ transform: scale(1.3)}
+
+    /* UI Panel */
+    .hud{ position:relative; z-index:3; padding:10px 14px; display:flex; gap:12px; justify-content:center; align-items:center; flex-wrap:wrap;}
+    .card{ background: var(--card); border:1px solid rgba(255,255,255,.1); border-radius: 18px; box-shadow: var(--shadow); padding:12px 14px; }
+    .controls{ display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    button{ border:none; padding:12px 16px; border-radius:14px; font-weight:700; color:#0b1221; cursor:pointer; background: linear-gradient(180deg, #d8fbff, #83f3ff); box-shadow: 0 8px 18px rgba(0,0,0,.35), inset 0 -2px 0 #72d9e0; transition: transform .05s ease, filter .2s ease;}
+    button:hover{ filter:brightness(1.05)}
+    button:active{ transform: translateY(1px)}
+    button.secondary{ background: linear-gradient(180deg,#fff6c9,#ffe565); box-shadow: 0 8px 18px rgba(0,0,0,.35), inset 0 -2px 0 #d6c14d}
+    button.danger{ background: linear-gradient(180deg,#ffd1d1,#ff8e8e); box-shadow: 0 8px 18px rgba(0,0,0,.35), inset 0 -2px 0 #d87575}
+
+    .meter{ width: 300px; height: 20px; background: rgba(255,255,255,.08); border-radius: 999px; position:relative; border:1px solid rgba(255,255,255,.12); overflow:hidden }
+    .meter .good{ position:absolute; height:100%; width: 30%; left: 35%; background: linear-gradient(90deg, #6bffcd, #c9ffd6); opacity:.9}
+    .meter .cursor{ position:absolute; top:-4px; width: 4px; height: 28px; background: #fff; border-radius:2px; box-shadow:0 0 10px rgba(255,255,255,.7)}
+
+    .toast{ position:absolute; left:50%; transform:translate(-50%,-40px); top: 10px; background: var(--glass); padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.16); box-shadow: var(--shadow); display:none }
+
+    /* Shop Modal */
+    .modal{ position: fixed; inset:0; display:none; place-items:center; background: rgba(0,0,0,.5)}
+    .modal .panel{ width:min(680px, 92vw); background: rgba(14,22,44,.92); border:1px solid rgba(255,255,255,.1); border-radius: 18px; box-shadow: var(--shadow); padding:18px }
+    .modal h2{ margin:0 0 6px 0 }
+    .grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:10px }
+    .tile{ background: var(--card); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:10px }
+    .buy{ margin-top:auto }
+
+    .footer{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; background: linear-gradient(to right, rgba(255,255,255,.04), rgba(255,255,255,.02)); border-top:1px solid rgba(255,255,255,.08) }
+    .links a{ color: var(--accent); text-decoration:none }
+
+    /* Responsive */
+    @media (max-width: 560px){
+      .meter{ width: 240px }
+      .boat{ width:180px }
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <header>
+      <div class="logo" aria-label="Fishing Frenzy">
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="g" x1="0" x2="1">
+              <stop offset="0" stop-color="#7cf2ff"/>
+              <stop offset="1" stop-color="#74f7b3"/>
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="30" fill="url(#g)" opacity="0.25"/>
+          <path d="M10 34c9 6 22 10 44 6M12 28c10 6 22 8 40 4" stroke="url(#g)" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="50" cy="40" r="3" fill="#fff"/>
+        </svg>
+        <span class="title">Fishing Frenzy</span>
+      </div>
+      <div class="stats">
+        <div class="chip"><span class="coin"></span><span id="coins">0</span></div>
+        <div class="chip"><span class="dot" style="background:var(--accent-2)"></span>Luck: <span id="luck">1.0x</span></div>
+        <div class="chip"><span class="dot" style="background:var(--accent-3)"></span>Streak: <span id="streak">0</span></div>
+        <div class="chip"><span class="dot" style="background:#86a7ff"></span>Bait: <span id="bait">10</span></div>
+        <div class="chip"><span class="dot" style="background:#ffad66"></span>Rod Lv <span id="rod">1</span></div>
+      </div>
+    </header>
+
+    <div class="scene">
+      <div class="water-foam"></div>
+      <div id="lake"></div>
+
+      <div class="boat" aria-label="Boat">
+        <div class="deck"></div>
+        <div class="hull"></div>
+        <div class="rod"></div>
+        <div class="line"></div>
+      </div>
+      <div id="bobber" class="bobber"></div>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="hud">
+      <div class="controls card">
+        <button id="castBtn">🎣 Cast</button>
+        <button id="shopBtn" class="secondary">🛒 Shop</button>
+        <button id="resetBtn" class="danger">↺ Reset</button>
+      </div>
+      <div id="qte" class="card" style="display:none; align-items:center; gap:10px">
+        <span style="opacity:.8">Hook it!</span>
+        <div class="meter" aria-label="Timing meter">
+          <div class="good" id="goodZone"></div>
+          <div class="cursor" id="cursor"></div>
+        </div>
+        <button id="hookBtn">Hook!</button>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="links">
+        <a href="#" id="howto">How to play</a>
+      </div>
+      <div id="hiScore">🏆 High Score: <strong id="best">0</strong></div>
+    </div>
+  </div>
+
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="panel">
+      <h2>Marina Shop</h2>
+      <p style="opacity:.8; margin-top:0">Spend coins to power up your rig.</p>
+      <div class="grid">
+        <div class="tile">
+          <div style="font-weight:700">Bait x10</div>
+          <div style="opacity:.8">Keeps you fishing!</div>
+          <button class="buy" data-item="bait">Buy — 25 coins</button>
+        </div>
+        <div class="tile">
+          <div style="font-weight:700">Rod Upgrade</div>
+          <div style="opacity:.8">+5% catch chance & value</div>
+          <button class="buy" data-item="rod">Buy — 120 coins</button>
+        </div>
+        <div class="tile">
+          <div style="font-weight:700">Lucky Charm</div>
+          <div style="opacity:.8">+10% luck for this session</div>
+          <button class="buy" data-item="luck">Buy — 160 coins</button>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:end; margin-top:12px">
+        <button id="closeShop">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Helpers -------------------------------------------------------------
+    const $ = sel => document.querySelector(sel);
+    const lake = $('#lake'); const bobber = $('#bobber'); const toast = $('#toast');
+    const coinsEl = $('#coins'), baitEl = $('#bait'), luckEl = $('#luck'), streakEl = $('#streak'), rodEl = $('#rod'), bestEl = $('#best');
+    const castBtn = $('#castBtn'), shopBtn=$('#shopBtn'), resetBtn=$('#resetBtn');
+    const modal = $('#modal'); const howto = $('#howto');
+    const qte = $('#qte'), cursor = $('#cursor'), goodZone = $('#goodZone'), hookBtn = $('#hookBtn');
+
+    const clamp = (n,min,max)=> Math.max(min, Math.min(max, n));
+    const rnd = (min,max)=> Math.random()*(max-min)+min;
+    const choice = arr => arr[Math.floor(Math.random()*arr.length)];
+
+    // --- Game State ----------------------------------------------------------
+    const state = {
+      coins: 0,
+      bait: 10,
+      luck: 1,
+      streak: 0,
+      rod: 1,
+      best: Number(localStorage.getItem('ff_best')||0),
+      casting: false,
+      weather: 1, // affects luck slightly
+    };
+    bestEl.textContent = state.best;
+
+    // Day/Night pulse to keep it lively
+    let t=0; setInterval(()=>{
+      t += 0.003;
+      const y = 12 + Math.sin(t)*2; // boat bob
+      document.querySelector('.boat').style.top = y+'%';
+      // bubble spawns
+      if(Math.random()<0.08) spawnBubble();
+      // floating fish
+      if(document.querySelectorAll('.fish').length<7 && Math.random()<0.08) spawnFish();
+    }, 16);
+
+    function updateStats(){
+      coinsEl.textContent = state.coins;
+      baitEl.textContent = state.bait;
+      luckEl.textContent = (state.luck*state.weather* (1+ (state.rod-1)*0.05)).toFixed(2)+'x';
+      streakEl.textContent = state.streak;
+      rodEl.textContent = state.rod;
+      bestEl.textContent = state.best;
+    }
+    updateStats();
+
+    // Weather rolls every 60s (0.9x to 1.2x luck)
+    function rollWeather(){
+      state.weather = +(rnd(0.9,1.2)).toFixed(2);
+      flash(`Weather shift 🌤️ Luck x${state.weather}`);
+    }
+    rollWeather(); setInterval(rollWeather, 60000);
+
+    // --- Lake life -----------------------------------------------------------
+    function spawnBubble(){
+      const b = document.createElement('div');
+      const size = rnd(4,10);
+      b.style.cssText = `position:absolute; left:${rnd(5,95)}%; bottom:-${size}px; width:${size}px; height:${size}px; background: radial-gradient(circle at 30% 30%, #fff, #bff, #8ad); border-radius:50%; opacity:.6; filter:blur(.2px);`;
+      lake.appendChild(b);
+      const dur = rnd(3,7);
+      b.animate([
+        { transform:`translateY(0)`, opacity:.3 },
+        { transform:`translateY(-260px)`, opacity:0 }
+      ], { duration: dur*1000, easing: 'ease-out' });
+      setTimeout(()=> b.remove(), dur*1000);
+    }
+
+    function spawnFish(){
+      const f = document.createElement('div'); f.className = 'fish';
+      if(Math.random()<0.4) f.classList.add('small');
+      if(Math.random()<0.15) f.classList.add('big');
+      f.style.left = rnd(0, 80) + '%'; f.style.top = rnd(45, 90) + '%';
+      const hue = Math.floor(rnd(180, 220));
+      f.style.background = `linear-gradient(90deg, hsl(${hue} 90% 90%), hsl(${hue} 95% 60%))`;
+      f.style.filter = `hue-rotate(${rnd(-20,20)}deg)`;
+      const eye = document.createElement('div'); eye.className='eye'; f.appendChild(eye);
+      lake.appendChild(f);
+      const toX = rnd(-20, 100);
+      const dur = rnd(6,14)*1000;
+      f.animate([{ transform:`translateX(0)` }, { transform:`translateX(${toX - parseFloat(f.style.left)}vw)` }], { duration: dur, easing: 'linear'});
+      setTimeout(()=> f.remove(), dur);
+    }
+
+    // --- Casting & QTE -------------------------------------------------------
+    let qteAnim = null, qteActive = false, cursorPos = 0, zonePos = 35, zoneWidth = 30;
+
+    function startCast(){
+      if(state.casting) return;
+      if(state.bait<=0){ flash('Out of bait! Visit the shop 🛒'); openShop(); return; }
+      state.casting = true; state.bait--; updateStats();
+      castBtn.disabled = true; hookBtn.disabled = true; qte.style.display='none';
+      bobber.classList.add('bob');
+      flash('Casting...');
+      // random drift and wait before bite
+      const wait = rnd(700, 2500);
+      bobber.animate([{ transform:'translate(-50%, 0)' }, { transform:'translate(-50%, 6px)'}], { duration: 600, iterations: Math.ceil(wait/600), direction:'alternate', easing:'ease-in-out'});
+      setTimeout(()=> bite(), wait);
+    }
+
+    function bite(){
+      flash('Bite! Tap HOOK when the bar is in the green!');
+      // show QTE
+      qte.style.display='flex'; hookBtn.disabled=false;
+      // randomize zone
+      zoneWidth = Math.floor(rnd(20, 36)); zonePos = Math.floor(rnd(14, 64-zoneWidth));
+      goodZone.style.left = zonePos+'%'; goodZone.style.width = zoneWidth+'%';
+      cursorPos = 0; qteActive = true;
+      if(qteAnim) qteAnim.cancel();
+      qteAnim = qteLoop();
+    }
+
+    function qteLoop(){
+      const speed = rnd(1.4, 2.2); // seconds per sweep
+      const anim = cursor.animate([{ left:'0%' }, { left:'100%' }], { duration: speed*1000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+      const raf = ()=>{
+        const t = anim.currentTime % (speed*1000);
+        const goingForward = Math.floor(anim.currentTime/(speed*1000)) % 2 === 0;
+        const prog = t/(speed*1000);
+        cursorPos = (goingForward? prog : 1-prog)*100;
+        if(qteActive) requestAnimationFrame(raf);
+      };
+      requestAnimationFrame(raf);
+      return anim;
+    }
+
+    function resolveHook(){
+      if(!qteActive) return;
+      qteActive = false; if(qteAnim) qteAnim.cancel();
+      qte.style.display='none';
+      const inZone = cursorPos >= zonePos && cursorPos <= (zonePos+zoneWidth);
+      const accuracy = inZone ? 1 - Math.min(Math.abs(cursorPos - (zonePos+zoneWidth/2)) / (zoneWidth/2), 1) : 0;
+      const accuracyBonus = inZone ? (0.5 + 0.5*accuracy) : 0; // 0.5x to 1.0x
+      rollCatch(accuracyBonus, inZone);
+    }
+
+    function rollCatch(accuracyBonus, inZone){
+      // Base catch chance and rarity weights
+      const luck = state.luck * state.weather * (1 + (state.rod-1)*0.05) * (1 + state.streak*0.02);
+      const baseCatch = 0.55 + 0.1*(state.rod-1); // rods help
+      const catchChance = clamp(baseCatch * (inZone?1.0:0.5) * (0.7 + accuracyBonus), 0, 0.98) * luck;
+
+      if(Math.random()>catchChance){
+        state.streak = 0; updateStats();
+        flash('The fish got away... 🐟💨');
+        endCast(); return;
+      }
+
+      // Rarity table (weights adjusted by luck)
+      const rarities = [
+        { name:'Common', mult:1, weight: 55 },
+        { name:'Uncommon', mult:1.4, weight: 26 },
+        { name:'Rare', mult:2.2, weight: 12 },
+        { name:'Epic', mult:3.5, weight: 5 },
+        { name:'Legendary', mult:6, weight: 1.8 },
+        { name:'Mythic', mult:10, weight: 0.7 },
+      ];
+      // scale high-tier with luck
+      const scaled = rarities.map((r,i)=> ({...r, weight: r.weight * (1 + (i*i*0.1)*(luck-1)) }));
+      const total = scaled.reduce((a,b)=> a+b.weight, 0);
+      let roll = Math.random()*total, picked = scaled[0];
+      for(const r of scaled){ if((roll -= r.weight) <= 0){ picked=r; break; } }
+
+      // Value base increases with rod and accuracy
+      const baseValue = Math.floor(rnd(8, 18) * (1 + (state.rod-1)*0.15) * (0.7 + accuracyBonus));
+      let value = Math.max(1, Math.round(baseValue * picked.mult));
+
+      // small chance of treasure chest
+      if(Math.random()<0.03*luck){ value += Math.floor(rnd(60,140)); flash('Treasure chest! 🧰 +bonus'); }
+
+      state.coins += value; state.streak++; state.best = Math.max(state.best, state.coins); localStorage.setItem('ff_best', state.best);
+      updateStats();
+
+      // Celebrate
+      splash(`${picked.name} catch! +${value} coins`);
+      endCast();
+    }
+
+    function endCast(){
+      state.casting = false; castBtn.disabled=false; bobber.classList.remove('bob');
+    }
+
+    // --- UI & UX -------------------------------------------------------------
+    function flash(msg){
+      toast.textContent = msg; toast.style.display='block';
+      toast.animate([{ opacity:0, transform:'translate(-50%,-40px)' }, { opacity:1, transform:'translate(-50%,0)' }, { opacity:1 }, { opacity:0 }], { duration: 2200, easing: 'ease' });
+      setTimeout(()=> toast.style.display='none', 2200);
+    }
+
+    function splash(text){
+      const s = document.createElement('div'); s.textContent=text; s.style.cssText = `position:absolute; left:50%; top:40%; transform:translate(-50%,-50%); padding:12px 16px; background:var(--glass); border:1px solid rgba(255,255,255,.18); border-radius:16px; box-shadow:${getComputedStyle(document.documentElement).getPropertyValue('--shadow')}`;
+      lake.appendChild(s);
+      s.animate([{ transform:'translate(-50%,-30%) scale(.95)', opacity:0 }, { transform:'translate(-50%,-50%) scale(1)', opacity:1 }, { transform:'translate(-50%,-60%) scale(0.98)', opacity:0 }], { duration: 2200, easing:'cubic-bezier(.2,.9,.2,1)'});
+      setTimeout(()=> s.remove(), 2200);
+      // water ripple
+      const r = document.createElement('div');
+      r.style.cssText = `position:absolute; left:50%; top:42%; width:10px; height:10px; border:2px solid #fff8; border-radius:50%; opacity:.7;`;
+      lake.appendChild(r);
+      r.animate([{ transform:'translate(-50%,-50%) scale(1)', opacity:.7 }, { transform:'translate(-50%,-50%) scale(24)', opacity:0 }], { duration: 1400, easing:'ease-out'});
+      setTimeout(()=> r.remove(), 1400);
+    }
+
+    // Shop
+    function openShop(){ modal.style.display='grid'; modal.setAttribute('aria-hidden','false'); }
+    function closeShop(){ modal.style.display='none'; modal.setAttribute('aria-hidden','true'); }
+
+    modal.addEventListener('click', e=>{ if(e.target===modal) closeShop(); });
+    $('#closeShop').addEventListener('click', closeShop);
+    document.querySelectorAll('.buy').forEach(btn=> btn.addEventListener('click', ()=>{
+      const item = btn.dataset.item;
+      if(item==='bait'){
+        if(state.coins<25) return flash('Not enough coins.');
+        state.coins-=25; state.bait+=10;
+      } else if(item==='rod'){
+        if(state.coins<120) return flash('Not enough coins.');
+        state.coins-=120; state.rod++;
+      } else if(item==='luck'){
+        if(state.coins<160) return flash('Not enough coins.');
+        state.coins-=160; state.luck= +(state.luck+0.1).toFixed(2);
+      }
+      updateStats();
+      flash('Thanks for your purchase!');
+    }));
+
+    // Controls
+    castBtn.addEventListener('click', startCast);
+    hookBtn.addEventListener('click', resolveHook);
+    window.addEventListener('keydown', e=>{
+      if(e.code==='Space'){ e.preventDefault(); qte.style.display!=='none' ? resolveHook() : startCast(); }
+    });
+
+    shopBtn.addEventListener('click', openShop);
+    resetBtn.addEventListener('click', ()=>{ Object.assign(state,{ coins:0, bait:10, luck:1, streak:0, rod:1}); updateStats(); flash('Progress reset. Fresh start!') });
+
+    howto.addEventListener('click', e=>{
+      e.preventDefault();
+      splash('Tap Cast. When it bites, hit Hook in the green. Earn coins, buy bait, upgrade rod, boost luck! Spacebar works too.');
+    });
+
+    // Accessibility affordance: announce dynamic updates
+    toast.setAttribute('aria-live','polite');
+  </script>
+</body>
+</html>
